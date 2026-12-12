@@ -406,6 +406,10 @@ CACHE_VERSION = 162
 # log:: / tracing:: / println! calls writing a password, token or
 # secret are now reported and caches need rescanning.
 CACHE_VERSION = 163
+# v164: COOKIE001 now checks C# files (issue #465), so previously silent
+# Response.Cookies.Append / new Cookie / HttpCookie setups without
+# Secure / HttpOnly / SameSite are now reported and caches need rescanning.
+CACHE_VERSION = 164
 
 # Home of the rule docs: the README rules table carries one named anchor
 # per rule (<a name="rule-sec001">), so every rule links to its own row.
@@ -16780,6 +16784,18 @@ def rule_COOKIE001(ctx):
             heuristic = bool(re.search(
                 r"\bcookies(?:\.(?:permanent|signed|encrypted))*\s*"
                 r"\[[^\]]*\]\s*=(?![=>~])", line))
+        elif ctx.lang == "cs":
+            # ASP.NET Core: Response.Cookies.Append(...) with no
+            # CookieOptions (HttpOnly defaults to false), a bare
+            # new Cookie / HttpCookie, or a hand-built Set-Cookie
+            # header. CookieOptions on its own line is not seen here —
+            # the same single-line caveat as the other languages.
+            heuristic = bool(
+                re.search(r"\.Cookies\.Append\s*\(", line)
+                or re.search(r"\bnew\s+Cookie\s*\(", line)
+                or re.search(r"\bnew\s+HttpCookie\s*\(", line)
+                or re.search(r"Headers\s*(?:\.Append\s*\(\s*[\"']Set-Cookie"
+                             r"|\[\s*[\"']Set-Cookie)", line))
         if heuristic and re.search(
                 r"(?i)secure['\"]?\s*(?::|=>|=)\s*false", line):
             out.append(ctx.hit(
@@ -21730,7 +21746,7 @@ RULES = [
     ("HDR001", ("js", "py", "go", "php", "cs", "rs"), rule_HDR001),
     ("HDR002", ("js", "py", "go", "php", "rb"), rule_HDR002),
     ("SSTI001", ("js", "py", "go", "php", "rb", "rs", "cs"), rule_SSTI001),
-    ("COOKIE001", ("js", "py", "php", "rb", "rs"), rule_COOKIE001),
+    ("COOKIE001", ("js", "py", "php", "rb", "rs", "cs"), rule_COOKIE001),
     ("RAND004", ("php",), rule_RAND004),
     ("RAND005", ("rb",), rule_RAND005),
     ("TLS003", ("js", "py", "php", "rb", "rs"), rule_TLS003),

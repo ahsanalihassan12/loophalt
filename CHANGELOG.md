@@ -6,6 +6,15 @@ All notable changes to Loophalt (formerly Loophole) are documented here.
 
 ### Added
 
+- **COOKIE001 ported to C# (fixes #465)** — ASP.NET
+  `Response.Cookies.Append(...)`, `new Cookie(...)` and
+  `HttpCookie` setups that omit `Secure` / `HttpOnly` / `SameSite`
+  (or explicitly disable them) now fire COOKIE001 (medium,
+  CWE-614). Cookies configured with all three attributes stay
+  silent. C# fixtures extended and covered by selftest;
+  `scan --rules` lists COOKIE001 with `js,py,php,rb,rs,cs`;
+  `CACHE_VERSION` 164.
+
 - **DBG001 ported to Rust (fixes #930)** — the std `dbg!(...)`
   macro (also `dbg! { ... }` / `dbg![...]` and `std::dbg!(...)` /
   `core::dbg!(...)`) left in shipped `.rs` code now fires DBG001
